@@ -12,6 +12,8 @@ Depends on the base game only, not on the Bundeswehr Mod, so that any vehicle mo
 | `Andx_CorePartComponent` | Attached parts vanish or burn with their vehicle |
 | `Andx_CoreMirrorsComponent` | Live pictures in the mirrors, only for a player who sees the glass |
 | `Andx_CoreCarriedComponent` | Things a soldier carries in front of them; base class for hooks, tripods and the like |
+| `Andx_CoreWinchComponent` | Winch with a cable at the front, at the rear or both. Pulls the vehicle to the hook, or the other vehicle here if the handbrake is on |
+| `Andx_CoreHookComponent` | Its hook: is carried, holds on terrain, buildings and vehicles, draws the cable |
 | `Andx_CoreSignalsComponent` | Positions of moving parts: the server decides, every player sees the same, also after joining later |
 | `Andx_CoreDoorComponent` | Passes the state of the crew doors on to their animations |
 | `Andx_CoreHitchComponent` | Coupling of a truck: place, types of trailer that fit, heaviest trailer |

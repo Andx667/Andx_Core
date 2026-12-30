@@ -24,5 +24,6 @@ Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, later a trailer 
 - A soldier standing in the way holds the trailer 13 cm off the coupling until they step aside. Test tools: move them away before measuring.
 - Points of a joint count from the centre of mass of each body.
 - `variant "prefab component attribute value"` changes a prefab for the session, `joint "x z radius [push]"` measures a coupled trailer. Tested with a KAT1 5 t and the MiV 85 (2.9 t): gap at most 2 mm up to 31 km/h, in bends and in reverse, jaw and fifth wheel alike. The LKW 2t mil pulls it as well (2.6 mm at 27 km/h). There is no real semitrailer yet, the fifth wheel was tested with the MiV.
+- `where "x z radius [0/1]"` lists vehicles of any mod with speed and handbrake; `pick` of a mod's own tool finds only its own. 0 or 1 sets the handbrake of the closest one, but the wheels of a vehicle that was winched before stay free: use fresh vehicles.
 - Test on a server: `pwsh -File ../kat1_testserver/run.ps1`, with `-Quick` in a minute. A prefab spawned there needs its ID in front of the path, or the client builds the base of it and is thrown out.
 - Components whose state is saved (flag, signs, covers, canvas) have not been moved yet.

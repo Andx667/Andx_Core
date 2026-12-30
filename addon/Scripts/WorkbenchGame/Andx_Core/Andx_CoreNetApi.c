@@ -74,6 +74,8 @@ class Andx_CoreTool : NetApiHandler
 			return Variant(arg);
 		if (cmd == "joint")
 			return Joint(arg);
+		if (cmd == "where")
+			return Where(arg);
 		return "unknown command " + cmd;
 	}
 
@@ -126,6 +128,45 @@ class Andx_CoreTool : NetApiHandler
 
 	protected static ref array<ref Resource> s_aVariants = {};
 	protected Andx_CoreTrailerComponent m_Trailer;
+
+	//------------------------------------------------------------------------------------------------
+	//! "x z radius [0/1]": every vehicle there, of any mod: prefab, position, km/h, handbrake the driver has set. 0 or 1 releases or sets that of the closest one
+	protected string Where(string arg)
+	{
+		array<string> words = {};
+		arg.Split(" ", words, true);
+		vector centre = Vector(words[0].ToFloat(), 1, words[1].ToFloat());
+		m_aVehicles = {};
+		GetGame().GetWorld().QueryEntitiesBySphere(centre, words[2].ToFloat(), OnAnyVehicle);
+		IEntity closest;
+		foreach (IEntity vehicle : m_aVehicles)
+		{
+			if (!closest || vector.DistanceXZ(vehicle.GetOrigin(), centre) < vector.DistanceXZ(closest.GetOrigin(), centre))
+				closest = vehicle;
+		}
+		string text;
+		foreach (IEntity vehicle : m_aVehicles)
+		{
+			BaseVehicleNodeComponent node = BaseVehicleNodeComponent.Cast(vehicle.FindComponent(BaseVehicleNodeComponent));
+			CarControllerComponent controller;
+			if (node)
+				controller = CarControllerComponent.Cast(node.FindComponent(CarControllerComponent));
+			if (controller && vehicle == closest && words.Count() > 3)
+				controller.SetPersistentHandBrake(words[3] == "1");
+			text += FilePath.StripPath(EntityUtils.GetEntityPrefabName(vehicle)) + " " + vehicle.GetOrigin() + " km/h " + vehicle.GetPhysics().GetVelocity().Length() * 3.6 + " handbrake " + (controller && controller.GetPersistentHandBrake()) + "\n";
+		}
+		return text;
+	}
+
+	protected ref array<IEntity> m_aVehicles;
+
+	//------------------------------------------------------------------------------------------------
+	protected bool OnAnyVehicle(IEntity entity)
+	{
+		if (Vehicle.Cast(entity) && entity.GetPhysics() && !m_aVehicles.Contains(entity))
+			m_aVehicles.Insert(entity);
+		return true;
+	}
 
 	//------------------------------------------------------------------------------------------------
 	//! "x z radius [roll]": the coupled trailer there: gap, then yaw, pitch and roll against its truck in degrees, km/h. roll: tips it to the side with so many radians per second
