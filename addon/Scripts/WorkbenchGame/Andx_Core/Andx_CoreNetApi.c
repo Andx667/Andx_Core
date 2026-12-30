@@ -76,6 +76,14 @@ class Andx_CoreTool : NetApiHandler
 			return Joint(arg);
 		if (cmd == "where")
 			return Where(arg);
+		if (cmd == "lamps")
+			return Lamps(arg);
+		if (cmd == "entries")
+			return Entries(arg);
+		if (cmd == "save")
+			return Save(arg);
+		if (cmd == "load")
+			return Load();
 		return "unknown command " + cmd;
 	}
 
@@ -128,6 +136,104 @@ class Andx_CoreTool : NetApiHandler
 
 	protected static ref array<ref Resource> s_aVariants = {};
 	protected Andx_CoreTrailerComponent m_Trailer;
+
+	//------------------------------------------------------------------------------------------------
+	//! "x z": every slot of the vehicle whose part can glow, and how bright it is now
+	protected string Lamps(string arg)
+	{
+		IEntity vehicle = ClosestVehicle(arg);
+		if (!vehicle)
+			return "no vehicle";
+		SlotManagerComponent manager = SlotManagerComponent.Cast(vehicle.FindComponent(SlotManagerComponent));
+		array<EntitySlotInfo> slots = {};
+		manager.GetSlotInfos(slots);
+		string text;
+		foreach (EntitySlotInfo slot : slots)
+		{
+			if (!slot.GetAttachedEntity())
+				continue;
+			ParametricMaterialInstanceComponent glow = ParametricMaterialInstanceComponent.Cast(slot.GetAttachedEntity().FindComponent(ParametricMaterialInstanceComponent));
+			if (glow)
+				text += slot.GetSourceName() + " " + glow.GetEmissiveM() + "\n";
+		}
+		return text;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! "config list": classes in a list of a config, as they are with all loaded mods together
+	protected string Entries(string arg)
+	{
+		array<string> words = {};
+		arg.Split(" ", words, true);
+		Resource resource = Resource.Load(words[0]);
+		if (!resource || !resource.IsValid())
+			return "cannot load";
+		BaseContainerList list = resource.GetResource().ToBaseContainer().GetObjectArray(words[1]);
+		if (!list)
+			return "no such list";
+		string text;
+		for (int i = 0; i < list.Count(); i++)
+			text += list.Get(i).GetClassName() + "\n";
+		return text;
+	}
+
+	protected static UUID s_SavedId;
+	protected static ref PersistenceResultCallback s_Loaded;
+	protected static string s_sLoaded;
+
+	//------------------------------------------------------------------------------------------------
+	//! "x z": writes the vehicle there as a saved game does and removes it. Needs a world with SCR_PersistenceSystem
+	protected string Save(string arg)
+	{
+		PersistenceSystem persistence = PersistenceSystem.GetInstance();
+		IEntity vehicle = ClosestVehicle(arg);
+		if (!persistence || !vehicle)
+			return "no saved games in this world, or no vehicle";
+		bool saved = persistence.Save(vehicle);
+		s_SavedId = persistence.GetId(vehicle);
+		persistence.StopTracking(vehicle, false);
+		SCR_EntityHelper.DeleteEntityAndChildren(vehicle);
+		s_sLoaded = "waiting";
+		return "saved " + saved;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Brings the vehicle of "save" back. A second call tells whether it is there
+	protected string Load()
+	{
+		if (s_sLoaded != "waiting")
+			return s_sLoaded;
+		PersistenceSpawnRequest request = new PersistenceSpawnRequest();
+		request.Include = {s_SavedId};
+		request.Collection = PersistenceSystem.GetInstance().FindCollection("Vehicle");
+		s_Loaded = new PersistenceResultCallback(OnLoaded);
+		s_sLoaded = "asked";
+		PersistenceSystem.GetInstance().RequestSpawn(request, s_Loaded);
+		return s_sLoaded;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected static void OnLoaded(EPersistenceStatusCode code, Managed result, bool isLast, Managed context)
+	{
+		s_sLoaded = typename.EnumToString(EPersistenceStatusCode, code) + " " + IEntity.Cast(result);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected IEntity ClosestVehicle(string arg)
+	{
+		array<string> words = {};
+		arg.Split(" ", words, true);
+		vector centre = Vector(words[0].ToFloat(), 1, words[1].ToFloat());
+		m_aVehicles = {};
+		GetGame().GetWorld().QueryEntitiesBySphere(centre, 15, OnAnyVehicle);
+		IEntity closest;
+		foreach (IEntity vehicle : m_aVehicles)
+		{
+			if (!closest || vector.DistanceXZ(vehicle.GetOrigin(), centre) < vector.DistanceXZ(closest.GetOrigin(), centre))
+				closest = vehicle;
+		}
+		return closest;
+	}
 
 	//------------------------------------------------------------------------------------------------
 	//! "x z radius [0/1]": every vehicle there, of any mod: prefab, position, km/h, handbrake the driver has set. 0 or 1 releases or sets that of the closest one

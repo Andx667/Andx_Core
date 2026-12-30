@@ -11,7 +11,7 @@ Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, later a trailer 
 2. Compare the copies in all mods first and take the best state of each.
 3. Move it, switch the mod, remove its copy.
 4. Test: the Core alone with `validate`, then with the mod in the game, with a control run where possible. Go on only when that is done.
-5. State that is saved belongs to a class name: when a component with a serializer moves, check that old saves still load.
+5. The versions with the Core become 2.0 for all three mods: new names and saves that no longer load are allowed until then, not afterwards. A component whose state is saved brings its serializer along, in the same file.
 6. A vehicle mod that uses the Core can only be published after the Core is on the Workshop.
 
 ## Lessons
@@ -26,4 +26,7 @@ Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, later a trailer 
 - `variant "prefab component attribute value"` changes a prefab for the session, `joint "x z radius [push]"` measures a coupled trailer. Tested with a KAT1 5 t and the MiV 85 (2.9 t): gap at most 2 mm up to 31 km/h, in bends and in reverse, jaw and fifth wheel alike. The LKW 2t mil pulls it as well (2.6 mm at 27 km/h). There is no real semitrailer yet, the fifth wheel was tested with the MiV.
 - `where "x z radius [0/1]"` lists vehicles of any mod with speed and handbrake; `pick` of a mod's own tool finds only its own. 0 or 1 sets the handbrake of the closest one, but the wheels of a vehicle that was winched before stay free: use fresh vehicles.
 - Test on a server: `pwsh -File ../kat1_testserver/run.ps1`, with `-Quick` in a minute. A prefab spawned there needs its ID in front of the path, or the client builds the base of it and is thrown out.
-- Components whose state is saved (flag, signs, covers, canvas) have not been moved yet.
+- The Core has its own `Car.conf` (saved games) and `Edit.conf` (Game Master) over the game's files. With KAT1 and LKW loaded together all lists are merged, seen with `entries "{ID}path list"`. What belongs to the Core stands only there, or it appears once per mod.
+- Saved games: `save "x z"` writes and removes a vehicle, `load` brings it back (call it again for the answer). Needs a world with `SCR_PersistenceSystem`: a test addon of its own that depends on the mods and brings a `Configs/Systems/ChimeraSystemsConfig.conf` with it. Never put that into a mod.
+- `lamps "x z"` lists every slot that can glow and its brightness. Warning lamps are slots `Warn_...`, a vehicle has only those of its lamps.
+- Not moved yet: MG3, signs and number plates. The canvas stays in the mods, it differs too much.

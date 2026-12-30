@@ -18,6 +18,10 @@ Depends on the base game only, not on the Bundeswehr Mod, so that any vehicle mo
 | `Andx_CoreDoorComponent` | Passes the state of the crew doors on to their animations |
 | `Andx_CoreHitchComponent` | Coupling of a truck: place, types of trailer that fit, heaviest trailer |
 | `Andx_CoreTrailerComponent` | Trailer: couples to any truck with a coupling that fits, follows its brakes and lamps |
+| `Andx_CoreFlagComponent` | Convoy flag: none, blue or green. Saved |
+| `Andx_CoreWindowCoversComponent` | Covers on windows and headlamps of a parked vehicle, keeps the headlamps off. Saved, and in the Game Master's properties of a vehicle |
+| `Andx_CoreWarningLampsComponent` | Handbrake, battery, oil, heat and stop lamps on the dashboard, each in a slot `Warn_...` |
+| `Andx_CoreBlackoutAction`, `Andx_CoreDriverActions.c` | Switches of the driver: blackout lights, lights, high beam, hazard lights |
 | `Andx_CoreDepotSlot.c` | Vehicle depots in Conflict: parts without physics (lamps, canvas, covers) no longer cause script errors when a parking slot is checked |
 
 ## Couplings
