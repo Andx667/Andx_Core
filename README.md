@@ -8,6 +8,10 @@ Depends on the base game only, not on the Bundeswehr Mod, so that any vehicle mo
 
 | Part | What it does |
 | --- | --- |
+| `Andx_CoreVehicle` | Small questions: is it a wreck, is this the driver, which entity has this network ID |
+| `Andx_CorePartComponent` | Attached parts vanish or burn with their vehicle |
+| `Andx_CoreMirrorsComponent` | Live pictures in the mirrors, only for a player who sees the glass |
+| `Andx_CoreCarriedComponent` | Things a soldier carries in front of them; base class for hooks, tripods and the like |
 | `Andx_CoreSignalsComponent` | Positions of moving parts: the server decides, every player sees the same, also after joining later |
 | `Andx_CoreDoorComponent` | Passes the state of the crew doors on to their animations |
 | `Andx_CoreDepotSlot.c` | Vehicle depots in Conflict: parts without physics (lamps, canvas, covers) no longer cause script errors when a parking slot is checked |

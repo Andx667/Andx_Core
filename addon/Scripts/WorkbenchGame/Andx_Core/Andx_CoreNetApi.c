@@ -68,6 +68,8 @@ class Andx_CoreTool : NetApiHandler
 			return Slot(arg);
 		if (cmd == "parts")
 			return Parts(arg);
+		if (cmd == "carried")
+			return Carried(arg);
 		return "unknown command " + cmd;
 	}
 
@@ -92,6 +94,33 @@ class Andx_CoreTool : NetApiHandler
 		int time = System.GetTickCount(start);
 		SCR_EntityHelper.DeleteEntityAndChildren(entity);
 		return "taken " + taken + " in " + time + " ms";
+	}
+
+	protected string m_sCarried;
+
+	//------------------------------------------------------------------------------------------------
+	//! "x z": every item to carry within 60 m, where it is and who carries it
+	protected string Carried(string arg)
+	{
+		array<string> words = {};
+		arg.Split(" ", words, true);
+		m_sCarried = "";
+		GetGame().GetWorld().QueryEntitiesBySphere(Vector(words[0].ToFloat(), 1, words[1].ToFloat()), 60, OnCarried);
+		return m_sCarried;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected bool OnCarried(IEntity entity)
+	{
+		Andx_CoreCarriedComponent item = Andx_CoreCarriedComponent.Cast(entity.FindComponent(Andx_CoreCarriedComponent));
+		if (item)
+		{
+			m_sCarried += item.Type().ToString() + " at " + entity.GetOrigin();
+			if (item.GetCarrier())
+				m_sCarried += " carried, from the carrier " + item.GetCarrier().CoordToLocal(entity.GetOrigin());
+			m_sCarried += "\n";
+		}
+		return true;
 	}
 
 	protected IEntity m_Found;
