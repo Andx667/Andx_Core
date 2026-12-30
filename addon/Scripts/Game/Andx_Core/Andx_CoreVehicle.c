@@ -1,12 +1,22 @@
 //! Questions that every vehicle mod asks
 class Andx_CoreVehicle
 {
+	protected static const float STANDING = 0.5; // m/s
+
 	//------------------------------------------------------------------------------------------------
 	//! \return true if the vehicle this entity belongs to is a wreck
 	static bool IsWreck(notnull IEntity entity)
 	{
 		SCR_DamageManagerComponent damage = SCR_DamageManagerComponent.Cast(entity.GetRootParent().FindComponent(SCR_DamageManagerComponent));
 		return damage && damage.GetState() == EDamageState.DESTROYED;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return true if the vehicle does not move, so that somebody can work on it
+	static bool IsStanding(notnull IEntity vehicle)
+	{
+		Physics physics = vehicle.GetPhysics();
+		return !physics || physics.GetVelocity().Length() < STANDING;
 	}
 
 	//------------------------------------------------------------------------------------------------

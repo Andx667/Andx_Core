@@ -8,7 +8,7 @@ Depends on the base game only, not on the Bundeswehr Mod, so that any vehicle mo
 
 | Part | What it does |
 | --- | --- |
-| `Andx_CoreVehicle` | Small questions: is it a wreck, is this the driver, which entity has this network ID |
+| `Andx_CoreVehicle` | Small questions: is it a wreck, does it stand still, is this the driver, which entity has this network ID |
 | `Andx_CorePartComponent` | Attached parts vanish or burn with their vehicle |
 | `Andx_CoreMirrorsComponent` | Live pictures in the mirrors, only for a player who sees the glass |
 | `Andx_CoreCarriedComponent` | Things a soldier carries in front of them; base class for hooks, tripods and the like |
