@@ -22,6 +22,7 @@ Depends on the base game only, not on the Bundeswehr Mod, so that any vehicle mo
 | `Andx_CoreWindowCoversComponent` | Covers on windows and headlamps of a parked vehicle, keeps the headlamps off. Saved, and in the Game Master's properties of a vehicle |
 | `Andx_CoreWarningLampsComponent` | Handbrake, battery, oil, heat and stop lamps on the dashboard, each in a slot `Warn_...` |
 | `Andx_CoreBlackoutAction`, `Andx_CoreDriverActions.c` | Switches of the driver: blackout lights, lights, high beam, hazard lights |
+| `Andx_CoreMG3Component` | Moving parts, belt, reload and hands of an MG3 on a post with a belt box |
 | `Andx_CoreDepotSlot.c` | Vehicle depots in Conflict: parts without physics (lamps, canvas, covers) no longer cause script errors when a parking slot is checked |
 
 ## Couplings

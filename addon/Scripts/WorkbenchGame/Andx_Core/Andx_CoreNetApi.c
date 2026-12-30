@@ -80,6 +80,8 @@ class Andx_CoreTool : NetApiHandler
 			return Lamps(arg);
 		if (cmd == "entries")
 			return Entries(arg);
+		if (cmd == "track")
+			return Track(arg);
 		if (cmd == "save")
 			return Save(arg);
 		if (cmd == "load")
@@ -175,6 +177,100 @@ class Andx_CoreTool : NetApiHandler
 		for (int i = 0; i < list.Count(); i++)
 			text += list.Get(i).GetClassName() + "\n";
 		return text;
+	}
+
+	protected static IEntity s_Tracked;
+	protected static float s_fTrackEnd;
+	protected static ref array<string> s_aBones = {};
+	protected static ref array<vector> s_aLow = {}, s_aHigh = {}, s_aTurnLow = {}, s_aTurnHigh = {};
+	protected static ref array<float> s_aSmallest = {};
+
+	//------------------------------------------------------------------------------------------------
+	//! "x z seconds model": watches all bones of the attached part with this word in its model, every frame. Without arguments: how far
+	//! each one went (metres), how far its axis turned (as a length, 2 is half a turn) and how small it got
+	protected string Track(string arg)
+	{
+		string text;
+		if (arg.IsEmpty())
+		{
+			foreach (int b, string name : s_aBones)
+				text += string.Format("%1 %2 %3 %4\n", name, vector.Distance(s_aLow[b], s_aHigh[b]), vector.Distance(s_aTurnLow[b], s_aTurnHigh[b]), s_aSmallest[b]);
+			return text;
+		}
+		array<string> words = {};
+		arg.Split(" ", words, true);
+		IEntity vehicle = ClosestVehicle(arg);
+		s_Tracked = null;
+		if (vehicle)
+			s_Tracked = PartWith(vehicle, words[3]);
+		if (!s_Tracked)
+			return "no such part";
+		s_Tracked.GetAnimation().GetBoneNames(s_aBones);
+		s_aLow.Clear();
+		s_aHigh.Clear();
+		s_aTurnLow.Clear();
+		s_aTurnHigh.Clear();
+		s_aSmallest.Clear();
+		s_fTrackEnd = System.GetTickCount() * 0.001 + words[2].ToFloat();
+		GetGame().GetCallqueue().Remove(TrackStep);
+		GetGame().GetCallqueue().CallLater(TrackStep, 0, true);
+		return "watching " + s_aBones.Count() + " bones";
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected static IEntity PartWith(IEntity parent, string word)
+	{
+		for (IEntity child = parent.GetChildren(); child; child = child.GetSibling())
+		{
+			if (child.GetVObject() && child.GetVObject().GetResourceName().Contains(word) && child.GetAnimation())
+				return child;
+			IEntity found = PartWith(child, word);
+			if (found)
+				return found;
+		}
+		return null;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected static void TrackStep()
+	{
+		if (!s_Tracked || System.GetTickCount() * 0.001 > s_fTrackEnd)
+		{
+			GetGame().GetCallqueue().Remove(TrackStep);
+			return;
+		}
+		bool first = s_aLow.IsEmpty();
+		foreach (int b, string name : s_aBones)
+		{
+			vector mat[4];
+			s_Tracked.GetAnimation().GetBoneMatrix(s_Tracked.GetAnimation().GetBoneIndex(name), mat);
+			float size = mat[2].Length();
+			vector turn = mat[2];
+			if (size > 0)
+				turn = turn * (1 / size);
+			if (first)
+			{
+				s_aLow.Insert(mat[3]);
+				s_aHigh.Insert(mat[3]);
+				s_aTurnLow.Insert(turn);
+				s_aTurnHigh.Insert(turn);
+				s_aSmallest.Insert(size);
+				continue;
+			}
+			vector low = s_aLow[b], high = s_aHigh[b], turnLow = s_aTurnLow[b], turnHigh = s_aTurnHigh[b];
+			for (int i = 0; i < 3; i++)
+			{
+				low[i] = Math.Min(low[i], mat[3][i]);
+				high[i] = Math.Max(high[i], mat[3][i]);
+				turnLow[i] = Math.Min(turnLow[i], turn[i]);
+				turnHigh[i] = Math.Max(turnHigh[i], turn[i]);
+			}
+			s_aLow[b] = low;
+			s_aHigh[b] = high;
+			s_aTurnLow[b] = turnLow;
+			s_aTurnHigh[b] = turnHigh;
+			s_aSmallest[b] = Math.Min(s_aSmallest[b], size);
+		}
 	}
 
 	protected static UUID s_SavedId;

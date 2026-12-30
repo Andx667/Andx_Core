@@ -29,4 +29,5 @@ Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, later a trailer 
 - The Core has its own `Car.conf` (saved games) and `Edit.conf` (Game Master) over the game's files. With KAT1 and LKW loaded together all lists are merged, seen with `entries "{ID}path list"`. What belongs to the Core stands only there, or it appears once per mod.
 - Saved games: `save "x z"` writes and removes a vehicle, `load` brings it back (call it again for the answer). Needs a world with `SCR_PersistenceSystem`: a test addon of its own that depends on the mods and brings a `Configs/Systems/ChimeraSystemsConfig.conf` with it. Never put that into a mod.
 - `lamps "x z"` lists every slot that can glow and its brightness. Warning lamps are slots `Warn_...`, a vehicle has only those of its lamps.
-- Not moved yet: MG3, signs and number plates. The canvas stays in the mods, it differs too much.
+- `track "x z seconds model"` watches every bone of a part, `track` alone tells how far each went. Two runs of the same MG3 burst and reload agree to 1 cm. Reload with the key (`input "TurretReload 1 0.3"` of the mod), `DoReloadWeaponWith` skips the animation. The Fennek has a gun script of its own for four weapons.
+- Not moved yet: signs and number plates. The canvas stays in the mods, it differs too much.
