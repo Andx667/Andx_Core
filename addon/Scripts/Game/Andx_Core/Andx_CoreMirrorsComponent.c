@@ -164,7 +164,7 @@ class Andx_CoreMirrorsComponent : ScriptComponent
 	[Attribute("", UIWidgets.Object, desc: "Mirrors")]
 	protected ref array<ref Andx_CoreMirror> m_aMirrors;
 
-	protected static const int CAMERA = 11; // first one. The game's sights use 8, the screens of the Fennek 9 and 10
+	protected static const int CAMERA = 11; // first one. The game's sights use 8, screens in vehicles may take 9 and 10
 	protected static const int INTERVAL = 100;
 
 	//------------------------------------------------------------------------------------------------

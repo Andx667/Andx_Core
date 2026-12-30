@@ -17,10 +17,12 @@ Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, later a trailer 
 ## Lessons
 - Port of the Workbench tool: 5796 (Fennek 5775, KAT1 5790, LKW 5794).
 - `tool cat scripts/Game/...` reads a script of the game into `cat.txt` in the profile folder.
+- Truck and trailer of two mods in one Workbench: an empty addon that depends on both, both folders in `-addonsDir`. If `find` does not show the prefabs of one, its cached entries are ignored: `touch` its `.et.meta` files and start again (seen twice, cause unknown). The test tools keep their state apart: send `stop` to both, or driving and camera stay dead without a message.
 - `slot "x z"` asks a depot's parking slot whether it is taken. With a KAT1 5 t with canvas: 50 script errors without `Andx_CoreDepotSlot.c`, none with it.
 - `reload` may answer "Compilation failed" right after a file has come back; `validate` tells the truth.
 - Joints: `Physics6DOFJoint.SetAngularLimits` wants radians. Given degrees it holds nothing, without an error: a push tipped the trailer by 22 degrees instead of 4. Test a limit by force, driving alone looked right.
+- A soldier standing in the way holds the trailer 13 cm off the coupling until they step aside. Test tools: move them away before measuring.
 - Points of a joint count from the centre of mass of each body.
-- `variant "prefab component attribute value"` changes a prefab for the session, `joint "x z radius [push]"` measures a coupled trailer. Tested with a KAT1 5 t and the MiV 85 (2.9 t): gap at most 2 mm up to 31 km/h, in bends and in reverse, jaw and fifth wheel alike. There is no real semitrailer yet, the fifth wheel was tested with the MiV.
+- `variant "prefab component attribute value"` changes a prefab for the session, `joint "x z radius [push]"` measures a coupled trailer. Tested with a KAT1 5 t and the MiV 85 (2.9 t): gap at most 2 mm up to 31 km/h, in bends and in reverse, jaw and fifth wheel alike. The LKW 2t mil pulls it as well (2.6 mm at 27 km/h). There is no real semitrailer yet, the fifth wheel was tested with the MiV.
 - Test on a server: `pwsh -File ../kat1_testserver/run.ps1`, with `-Quick` in a minute. A prefab spawned there needs its ID in front of the path, or the client builds the base of it and is thrown out.
 - Components whose state is saved (flag, signs, covers, canvas) have not been moved yet.

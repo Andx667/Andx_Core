@@ -12,6 +12,7 @@ class Andx_CorePartComponent : ScriptComponent
 	protected static const int INTERVAL = 250;
 
 	protected bool m_bDestroyed;
+	protected bool m_bKnown; // OnNewModel has been called for the model it has now
 
 	//------------------------------------------------------------------------------------------------
 	override void OnPostInit(IEntity owner)
@@ -29,6 +30,12 @@ class Andx_CorePartComponent : ScriptComponent
 		if (!owner || !owner.GetParent())
 			return;
 
+		if (!m_bKnown)
+		{
+			m_bKnown = true;
+			OnNewModel(owner);
+		}
+
 		bool destroyed = Andx_CoreVehicle.IsWreck(owner);
 		if (destroyed == m_bDestroyed)
 			return;
@@ -38,6 +45,12 @@ class Andx_CorePartComponent : ScriptComponent
 			Swap(owner, destroyed);
 		else
 			Hide(owner, destroyed);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! For mods: the part was just attached or has its intact model back, which knows nothing of markings yet
+	protected void OnNewModel(IEntity owner)
+	{
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -65,6 +78,7 @@ class Andx_CorePartComponent : ScriptComponent
 		if (!destroyed)
 		{
 			EntityUtils.SetVObjectFromPrefab(owner, EntityUtils.GetEntityPrefabName(owner));
+			m_bKnown = false;
 			return;
 		}
 
