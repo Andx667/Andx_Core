@@ -1,0 +1,7 @@
+__pycache__/
+resourceDatabase.rdb
+*.xob
+*.txo
+*.edds
+*.blend
+*.blend1

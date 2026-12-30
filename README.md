@@ -1,0 +1,24 @@
+# Andx Core
+
+Shared base of Andx' vehicle mods for Arma Reforger: the scripts that more than one of them needs. It adds nothing to the game by itself.
+
+Depends on the base game only, not on the Bundeswehr Mod, so that any vehicle mod can use it.
+
+## Contents
+
+| Part | What it does |
+| --- | --- |
+| `Andx_CoreDepotSlot.c` | Vehicle depots in Conflict: parts without physics (lamps, canvas, covers) no longer cause script errors when a parking slot is checked |
+
+## Use it in a mod
+
+1. Add `FF96AC6B3F21D326` to `Dependencies` in the `.gproj` of the mod.
+2. Put the working copy of this repository next to that of the mod. `tools/workbench.py` of the mod passes it to Workbench; another place goes into the variable `ANDX_CORE`.
+
+## Test
+
+`python tools/workbench.py start`, then `validate`, compiles the Core alone. `tool <command>` calls a function of `Andx_CoreNetApi.c`; from a vehicle mod the same is `python tools/workbench.py core <command>`.
+
+## Licence
+
+[Arma Public License](LICENSE)

@@ -1,0 +1,21 @@
+# Andx Core (Andx_Core)
+
+Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, later a trailer mod).
+
+- **Prefix** `Andx_Core`, addon ID `FF96AC6B3F21D326`, seed for resource IDs `Andx_Core:`. Never change them after the first release
+- **Depends on the base game only.** Nothing here may name a vehicle or the Bundeswehr Mod: what differs is an attribute in the prefab
+- A public class or attribute is a promise to all mods: rename or remove it only together with them
+
+## Moving something here
+1. From the simplest to the largest, one topic at a time.
+2. Compare the copies in all mods first and take the best state of each.
+3. Move it, switch the mod, remove its copy.
+4. Test: the Core alone with `validate`, then with the mod in the game, with a control run where possible. Go on only when that is done.
+5. State that is saved belongs to a class name: when a component with a serializer moves, check that old saves still load.
+6. A vehicle mod that uses the Core can only be published after the Core is on the Workshop.
+
+## Lessons
+- Port of the Workbench tool: 5796 (Fennek 5775, KAT1 5790, LKW 5794).
+- `tool cat scripts/Game/...` reads a script of the game into `cat.txt` in the profile folder.
+- `slot "x z"` asks a depot's parking slot whether it is taken. With a KAT1 5 t with canvas: 50 script errors without `Andx_CoreDepotSlot.c`, none with it.
+- `reload` may answer "Compilation failed" right after a file has come back; `validate` tells the truth.
