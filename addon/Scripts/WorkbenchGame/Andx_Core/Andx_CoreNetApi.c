@@ -66,6 +66,8 @@ class Andx_CoreTool : NetApiHandler
 		}
 		if (cmd == "slot")
 			return Slot(arg);
+		if (cmd == "parts")
+			return Parts(arg);
 		return "unknown command " + cmd;
 	}
 
@@ -90,6 +92,51 @@ class Andx_CoreTool : NetApiHandler
 		int time = System.GetTickCount(start);
 		SCR_EntityHelper.DeleteEntityAndChildren(entity);
 		return "taken " + taken + " in " + time + " ms";
+	}
+
+	protected IEntity m_Found;
+
+	//------------------------------------------------------------------------------------------------
+	//! "x z": every part attached to the vehicle there, with its model, visible or not, simulated or not
+	protected string Parts(string arg)
+	{
+		array<string> words = {};
+		arg.Split(" ", words, true);
+		BaseWorld world = GetGame().GetWorld();
+		vector position = Vector(words[0].ToFloat(), 0, words[1].ToFloat());
+		position[1] = world.GetSurfaceY(position[0], position[2]) + 1;
+		m_Found = null;
+		world.QueryEntitiesBySphere(position, 5, OnVehicle);
+		if (!m_Found)
+			return "no vehicle";
+		string text = "wreck " + Andx_CoreVehicle.IsWreck(m_Found) + "\n";
+		ListParts(m_Found, text);
+		return text;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected bool OnVehicle(IEntity entity)
+	{
+		if (!Vehicle.Cast(entity) || entity.GetParent())
+			return true;
+		m_Found = entity;
+		return false;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void ListParts(IEntity parent, inout string text)
+	{
+		for (IEntity child = parent.GetChildren(); child; child = child.GetSibling())
+		{
+			if (child.GetVObject())
+			{
+				text += FilePath.StripPath(child.GetVObject().GetResourceName()) + " visible " + ((child.GetFlags() & EntityFlags.VISIBLE) != 0);
+				if (child.GetPhysics())
+					text += " physics " + child.GetPhysics().GetSimulationState();
+				text += "\n";
+			}
+			ListParts(child, text);
+		}
 	}
 
 	//------------------------------------------------------------------------------------------------
