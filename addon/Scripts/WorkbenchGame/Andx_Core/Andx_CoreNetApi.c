@@ -70,6 +70,10 @@ class Andx_CoreTool : NetApiHandler
 			return Parts(arg);
 		if (cmd == "carried")
 			return Carried(arg);
+		if (cmd == "variant")
+			return Variant(arg);
+		if (cmd == "joint")
+			return Joint(arg);
 		return "unknown command " + cmd;
 	}
 
@@ -94,6 +98,61 @@ class Andx_CoreTool : NetApiHandler
 		int time = System.GetTickCount(start);
 		SCR_EntityHelper.DeleteEntityAndChildren(entity);
 		return "taken " + taken + " in " + time + " ms";
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! "prefab component attribute value": changes an attribute for everything spawned from this prefab until Workbench is closed. For tests without prefabs of their own
+	protected string Variant(string arg)
+	{
+		array<string> words = {};
+		arg.Split(" ", words, true);
+		Resource resource = Resource.Load(words[0]);
+		if (!resource.IsValid())
+			return "prefab not found";
+		s_aVariants.Insert(resource);
+		IEntitySource source = resource.GetResource().ToEntitySource();
+		for (int i = 0, count = source.GetComponentCount(); i < count; i++)
+		{
+			IEntityComponentSource component = source.GetComponent(i);
+			if (component.GetClassName() != words[1])
+				continue;
+			bool done = component.Set(words[2], words[3].ToFloat());
+			float value;
+			component.Get(words[2], value);
+			return "set " + done + ", now " + value;
+		}
+		return "component not found";
+	}
+
+	protected static ref array<ref Resource> s_aVariants = {};
+	protected Andx_CoreTrailerComponent m_Trailer;
+
+	//------------------------------------------------------------------------------------------------
+	//! "x z radius [roll]": the coupled trailer there: gap, then yaw, pitch and roll against its truck in degrees, km/h. roll: tips it to the side with so many radians per second
+	protected string Joint(string arg)
+	{
+		array<string> words = {};
+		arg.Split(" ", words, true);
+		m_Trailer = null;
+		GetGame().GetWorld().QueryEntitiesBySphere(Vector(words[0].ToFloat(), 1, words[1].ToFloat()), words[2].ToFloat(), OnTrailer);
+		if (!m_Trailer || !m_Trailer.GetTruck())
+			return "no coupled trailer";
+		IEntity trailer = m_Trailer.GetOwner();
+		IEntity truck = m_Trailer.GetTruck();
+		vector ahead = truck.VectorToLocal(trailer.GetWorldTransformAxis(2));
+		vector side = truck.VectorToLocal(trailer.GetWorldTransformAxis(0));
+		if (words.Count() > 3)
+			trailer.GetPhysics().SetAngularVelocity(trailer.GetWorldTransformAxis(2) * words[3].ToFloat());
+		return string.Format("%1 %2 %3 %4 %5 %6 %7", m_Trailer.GetGap(), Math.Atan2(ahead[0], ahead[2]) * Math.RAD2DEG, Math.Asin(Math.Clamp(ahead[1], -1, 1)) * Math.RAD2DEG, Math.Asin(Math.Clamp(side[1], -1, 1)) * Math.RAD2DEG, truck.GetPhysics().GetVelocity().Length() * 3.6, truck.GetOrigin()[0], truck.GetOrigin()[2]);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected bool OnTrailer(IEntity entity)
+	{
+		Andx_CoreTrailerComponent trailer = Andx_CoreTrailerComponent.Cast(entity.FindComponent(Andx_CoreTrailerComponent));
+		if (trailer)
+			m_Trailer = trailer;
+		return true;
 	}
 
 	protected string m_sCarried;

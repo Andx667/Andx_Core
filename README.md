@@ -14,7 +14,20 @@ Depends on the base game only, not on the Bundeswehr Mod, so that any vehicle mo
 | `Andx_CoreCarriedComponent` | Things a soldier carries in front of them; base class for hooks, tripods and the like |
 | `Andx_CoreSignalsComponent` | Positions of moving parts: the server decides, every player sees the same, also after joining later |
 | `Andx_CoreDoorComponent` | Passes the state of the crew doors on to their animations |
+| `Andx_CoreHitchComponent` | Coupling of a truck: place, types of trailer that fit, heaviest trailer |
+| `Andx_CoreTrailerComponent` | Trailer: couples to any truck with a coupling that fits, follows its brakes and lamps |
 | `Andx_CoreDepotSlot.c` | Vehicle depots in Conflict: parts without physics (lamps, canvas, covers) no longer cause script errors when a parking slot is checked |
+
+## Couplings
+
+| Type | For | Joint |
+| --- | --- | --- |
+| `JAW` | Drawbar eye in a jaw with a pin | Turns in every direction |
+| `PINTLE` | Ring on a hook (NATO) | Turns in every direction |
+| `BALL` | Light trailers | Turns in every direction |
+| `FIFTH_WHEEL` | Semitrailers | Turns to the sides, nods up to 15 degrees, leans up to 4 degrees |
+
+A truck can offer several types (`m_eTypes`), a trailer needs one (`m_eType`). `m_fMaxMass` limits the weight in kilograms, 0 means any.
 
 ## Use it in a mod
 
