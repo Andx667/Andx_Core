@@ -8,6 +8,8 @@ Depends on the base game only, not on the Bundeswehr Mod, so that any vehicle mo
 
 | Part | What it does |
 | --- | --- |
+| `Andx_CoreSignalsComponent` | Positions of moving parts: the server decides, every player sees the same, also after joining later |
+| `Andx_CoreDoorComponent` | Passes the state of the crew doors on to their animations |
 | `Andx_CoreDepotSlot.c` | Vehicle depots in Conflict: parts without physics (lamps, canvas, covers) no longer cause script errors when a parking slot is checked |
 
 ## Use it in a mod
