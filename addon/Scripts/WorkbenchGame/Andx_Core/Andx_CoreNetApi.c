@@ -128,10 +128,13 @@ class Andx_CoreTool : NetApiHandler
 			IEntityComponentSource component = source.GetComponent(i);
 			if (component.GetClassName() != words[1])
 				continue;
+			// numbers, then ticks, then text: a wrong type is refused
 			bool done = component.Set(words[2], words[3].ToFloat());
-			float value;
-			component.Get(words[2], value);
-			return "set " + done + ", now " + value;
+			if (!done)
+				done = component.Set(words[2], words[3] == "1");
+			if (!done)
+				done = component.Set(words[2], words[3]);
+			return "set " + done;
 		}
 		return "component not found";
 	}

@@ -30,4 +30,6 @@ Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, later a trailer 
 - Saved games: `save "x z"` writes and removes a vehicle, `load` brings it back (call it again for the answer). Needs a world with `SCR_PersistenceSystem`: a test addon of its own that depends on the mods and brings a `Configs/Systems/ChimeraSystemsConfig.conf` with it. Never put that into a mod.
 - `lamps "x z"` lists every slot that can glow and its brightness. Warning lamps are slots `Warn_...`, a vehicle has only those of its lamps.
 - `track "x z seconds model"` watches every bone of a part, `track` alone tells how far each went. Two runs of the same MG3 burst and reload agree to 1 cm. Reload with the key (`input "TurretReload 1 0.3"` of the mod), `DoReloadWeaponWith` skips the animation. The Fennek has a gun script of its own for four weapons.
-- Not moved yet: signs and number plates. The canvas stays in the mods, it differs too much.
+- Markings: each mod derives its component from `Andx_CoreMarkingsComponent` (`GetSymbol`, `GetMaterial`, `GetMore`, `ApplyAll`) and its serializer from `Andx_CoreMarkingsComponentSerializer`, which only names the component. A subclass cannot give an inherited attribute another default: plate number and texts stand in the prefab.
+- End a Workbench by the process that listens on its port (`Get-NetTCPConnection -State Listen`). The first line of `netstat` may be a closed connection without a process: seven of them were left open that way, 7 GB of memory.
+- The canvas stays in the mods, it differs too much.
