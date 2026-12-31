@@ -1,6 +1,6 @@
 # Andx Core (Andx_Core)
 
-Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, later a trailer mod).
+Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, Andx Trailers).
 
 - **Prefix** `Andx_Core`, addon ID `FF96AC6B3F21D326`, seed for resource IDs `Andx_Core:`. Never change them after the first release
 - **Depends on the base game only.** Nothing here may name a vehicle or the Bundeswehr Mod: what differs is an attribute in the prefab
@@ -15,12 +15,15 @@ Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, later a trailer 
 6. A vehicle mod that uses the Core can only be published after the Core is on the Workshop.
 
 ## Lessons
-- Port of the Workbench tool: 5796 (Fennek 5775, KAT1 5790, LKW 5794).
+- Port of the Workbench tool: 5796 (Fennek 5775, KAT1 5790, LKW 5794, Trailers 5798).
 - `tool cat scripts/Game/...` reads a script of the game into `cat.txt` in the profile folder.
 - Truck and trailer of two mods in one Workbench: an empty addon that depends on both, both folders in `-addonsDir`. If `find` does not show the prefabs of one, its cached entries are ignored: `touch` its `.et.meta` files and start again (seen twice, cause unknown). The test tools keep their state apart: send `stop` to both, or driving and camera stay dead without a message.
 - `slot "x z"` asks a depot's parking slot whether it is taken. With a KAT1 5 t with canvas: 50 script errors without `Andx_CoreDepotSlot.c`, none with it.
 - `reload` may answer "Compilation failed" right after a file has come back; `validate` tells the truth.
 - Joints: `Physics6DOFJoint.SetAngularLimits` wants radians. Given degrees it holds nothing, without an error: a push tipped the trailer by 22 degrees instead of 4. Test a limit by force, driving alone looked right.
+- **A joint must not exist on a client while messages from the server are handled.** When the truck changes hands (somebody else drives, the driver gets out) the client's body turns kinematic at that moment, and the game crashes with an access violation in the next step of the physics if a joint still holds it. Checking every frame comes too late, and so does leaving out `Destroy()`. The client makes the joint in `EOnSimulate` and drops it in `EOnPostSimulate`; the server keeps its joint so that parked trailers can sleep.
+- `FIXEDFRAME` is not every step of the physics, `SIMULATE` is.
+- Support wheel with a crank: `m_sCrankSignal` and `m_fCrankTime`. Left alone, the wheel comes down first and is then wound out; coupled, it is wound in first. An empty signal leaves out the crank.
 - A soldier standing in the way holds the trailer 13 cm off the coupling until they step aside. Test tools: move them away before measuring.
 - Points of a joint count from the centre of mass of each body.
 - `variant "prefab component attribute value"` changes a prefab for the session, `joint "x z radius [push]"` measures a coupled trailer. Tested with a KAT1 5 t and the MiV 85 (2.9 t): gap at most 2 mm up to 31 km/h, in bends and in reverse, jaw and fifth wheel alike. The LKW 2t mil pulls it as well (2.6 mm at 27 km/h). There is no real semitrailer yet, the fifth wheel was tested with the MiV.
@@ -32,6 +35,6 @@ Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, later a trailer 
 - `track "x z seconds model"` watches every bone of a part, `track` alone tells how far each went. Two runs of the same MG3 burst and reload agree to 1 cm. Reload with the key (`input "TurretReload 1 0.3"` of the mod), `DoReloadWeaponWith` skips the animation. The Fennek has a gun script of its own for four weapons.
 - Markings: each mod derives its component from `Andx_CoreMarkingsComponent` (`GetSymbol`, `GetMaterial`, `GetMore`, `ApplyAll`) and its serializer from `Andx_CoreMarkingsComponentSerializer`, which only names the component. A subclass cannot give an inherited attribute another default: plate number and texts stand in the prefab.
 - Convoy flag: the game's `FlagAnimationComponent` ignores wind and vehicle. Its cloth trails backwards and swings by 85 degrees to both sides. `Guide()` turns it into the free sector (`m_fFrom` to `m_fTo`), only within 80 m of the camera: put the camera there before measuring. `cloth "x z [flag] [wind from] [m/s]"` sets the wind and lists the bones. That the game's angle tells where the wind comes from is an assumption.
-- Server test for any vehicle mod: `pwsh -File ../kat1_testserver/run_mod.ps1 -Car kat1|lkw|fennek`, under 2 minutes.
+- Server test for any vehicle mod: `pwsh -File ../kat1_testserver/run_mod.ps1 -Car kat1|lkw|fennek|trailers`, under 2 minutes. `-Car swap` hands a truck with trailer between server and client 210 times: run it after every change to the joint, a wrong one crashes the client within seconds. Keep the screen on and unlocked: otherwise Windows slows the game about threefold, then use `-Wait 600` and do not trust gaps or times.
 - End a Workbench by the process that listens on its port (`Get-NetTCPConnection -State Listen`). The first line of `netstat` may be a closed connection without a process: seven of them were left open that way, 7 GB of memory.
 - The canvas stays in the mods, it differs too much.
