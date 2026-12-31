@@ -82,6 +82,8 @@ class Andx_CoreTool : NetApiHandler
 			return Entries(arg);
 		if (cmd == "track")
 			return Track(arg);
+		if (cmd == "cloth")
+			return Cloth(arg);
 		if (cmd == "save")
 			return Save(arg);
 		if (cmd == "load")
@@ -279,6 +281,40 @@ class Andx_CoreTool : NetApiHandler
 	protected static UUID s_SavedId;
 	protected static ref PersistenceResultCallback s_Loaded;
 	protected static string s_sLoaded;
+
+	//------------------------------------------------------------------------------------------------
+	//! "x z [flag] [wind from, degrees] [wind, m/s]": convoy flag of the closest vehicle, where each bone of the cloth is, counted from the vehicle
+	protected string Cloth(string arg)
+	{
+		array<string> words = {};
+		arg.Split(" ", words, true);
+		IEntity vehicle = ClosestVehicle(arg);
+		if (!vehicle)
+			return "no vehicle";
+		Andx_CoreFlagComponent flag = Andx_CoreFlagComponent.Cast(vehicle.FindComponent(Andx_CoreFlagComponent));
+		if (flag && words.Count() > 2)
+			flag.SetFlag(words[2].ToInt());
+		TimeAndWeatherManagerEntity weather = ChimeraWorld.CastFrom(GetGame().GetWorld()).GetTimeAndWeatherManager();
+		if (words.Count() > 4)
+		{
+			weather.SetWindDirectionOverride(true, words[3].ToFloat());
+			weather.SetWindSpeedOverride(true, words[4].ToFloat());
+		}
+		string text = string.Format("wind %1 deg %2 m/s, vehicle %3 deg\n", weather.GetWindDirection(), weather.GetWindSpeed(), vehicle.GetYawPitchRoll()[0]);
+		IEntity cloth = PartWith(vehicle, "Flag_1_2");
+		if (!cloth)
+			return text + "no cloth";
+		array<string> names = {};
+		cloth.GetAnimation().GetBoneNames(names);
+		text += "cloth turned by " + cloth.GetLocalYawPitchRoll() + " fps " + System.GetFPS() + " time " + GetGame().GetWorld().GetWorldTime() + "\n";
+		foreach (string name : names)
+		{
+			vector place[4];
+			cloth.GetAnimation().GetBoneMatrix(cloth.GetAnimation().GetBoneIndex(name), place);
+			text += name + " " + vehicle.CoordToLocal(cloth.CoordToParent(place[3])) + "\n";
+		}
+		return text;
+	}
 
 	//------------------------------------------------------------------------------------------------
 	//! "x z": writes the vehicle there as a saved game does and removes it. Needs a world with SCR_PersistenceSystem

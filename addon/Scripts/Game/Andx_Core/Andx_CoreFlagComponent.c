@@ -34,10 +34,24 @@ class Andx_CoreFlagComponent : ScriptComponent
 	[Attribute("1", UIWidgets.EditBox, desc: "Size of the cloth, 1 is two metres long")]
 	protected float m_fScale;
 
+	[Attribute("28", UIWidgets.EditBox, desc: "The cloth stays between these two directions, so that it never blows into the cab. Degrees, 0 straight back, 90 away from the vehicle to the left, 180 to the front")]
+	protected float m_fFrom;
+
+	[Attribute("152", UIWidgets.EditBox, desc: "The other end of the free side")]
+	protected float m_fTo;
+
 	protected static const int INTERVAL = 500;
+	protected static const float VISIBLE = 80; // metres, further away nobody sees where the cloth points
+	protected static const float CALM = 1; // m/s, less does not turn the cloth
+	protected static const float TURN = 90; // degrees per second
 
 	protected IEntity m_Pole;
 	protected IEntity m_Cloth;
+	protected ref array<int> m_aBones = {};
+	protected float m_fDirection;
+	protected vector m_vLast;
+	protected vector m_vSpeed;
+	protected float m_fTime;
 
 	//------------------------------------------------------------------------------------------------
 	Andx_ECoreFlag GetFlag()
@@ -87,6 +101,88 @@ class Andx_CoreFlagComponent : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! The game's cloth trails backwards and swings by up to 85 degrees to both sides, whatever the wind does: half of the time it would be in the cab.
+	//! It is turned about the pole: into the wind of the world and the drive together, on the free side only, with a part of its swing
+	protected void Guide()
+	{
+		if (!m_Cloth || !m_Cloth.GetAnimation() || m_aBones.IsEmpty())
+			return;
+
+		IEntity owner = GetOwner();
+		BaseWorld world = owner.GetWorld();
+		float now = world.GetWorldTime() * 0.001;
+		float step = now - m_fTime;
+		if (step <= 0)
+			return;
+
+		vector origin = owner.GetOrigin();
+		if (step < 0.5)
+			m_vSpeed = vector.Lerp(m_vSpeed, (origin - m_vLast) * (1 / step), Math.Min(step * 4, 1));
+		m_vLast = origin;
+		m_fTime = now;
+
+		vector camera[4];
+		world.GetCurrentCamera(camera);
+		if (vector.DistanceSq(camera[3], origin) > VISIBLE * VISIBLE)
+			return;
+
+		float wanted = GetWanted();
+		m_fDirection += Math.Clamp(wanted - m_fDirection, -TURN * step, TURN * step);
+
+		// where the animation points just now
+		vector sum;
+		foreach (int bone : m_aBones)
+		{
+			vector place[4];
+			m_Cloth.GetAnimation().GetBoneMatrix(bone, place);
+			sum += place[3];
+		}
+
+		float swing = Math.Atan2(-sum[0], -sum[2]) * Math.RAD2DEG;
+		float part = Math.Lerp(0.2, 0.08, Math.Clamp(m_vSpeed.Length() / 10, 0, 1)); // the faster, the steadier
+		m_Cloth.SetYawPitchRoll(Vector(m_fDirection + swing * part - swing, 0, 0));
+		m_Cloth.Update();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Direction the air wants to blow the cloth to, held within the free side
+	protected float GetWanted()
+	{
+		vector air = -m_vSpeed;
+		ChimeraWorld world = ChimeraWorld.CastFrom(GetOwner().GetWorld());
+		if (world && world.GetTimeAndWeatherManager())
+		{
+			TimeAndWeatherManagerEntity weather = world.GetTimeAndWeatherManager();
+			air += Vector(weather.GetWindDirection() + 180, 0, 0).AnglesToVector() * weather.GetWindSpeed(); // the wind comes from its direction
+		}
+
+		air = GetOwner().VectorToLocal(air);
+		air[1] = 0;
+		if (air.Length() < CALM)
+			return m_fDirection;
+
+		float direction = Math.Atan2(-air[0], -air[2]) * Math.RAD2DEG;
+		if (direction >= m_fFrom && direction <= m_fTo)
+			return direction;
+
+		// towards the vehicle: the closer end, and there it stays while the wind only wavers
+		float middle = (m_fFrom + m_fTo) * 0.5;
+		float off = direction - middle;
+		if (off > 180)
+			off -= 360;
+		else if (off < -180)
+			off += 360;
+
+		if (Math.AbsFloat(off) > 165)
+			off = m_fDirection - middle;
+
+		if (off > 0)
+			return m_fTo;
+
+		return m_fFrom;
+	}
+
+	//------------------------------------------------------------------------------------------------
 	protected void PutUp()
 	{
 		TakeDown();
@@ -96,6 +192,24 @@ class Andx_CoreFlagComponent : ScriptComponent
 
 		m_Pole = Attach(m_sPole, m_vPole, 1);
 		m_Cloth = Attach(cloth, m_vCloth, m_fScale);
+		if (!m_Cloth || !m_Cloth.GetAnimation())
+			return;
+
+		array<string> names = {};
+		m_Cloth.GetAnimation().GetBoneNames(names);
+		m_aBones.Clear();
+		foreach (string name : names)
+		{
+			if (name.Contains("jiggle"))
+				m_aBones.Insert(m_Cloth.GetAnimation().GetBoneIndex(name));
+		}
+
+		m_vSpeed = vector.Zero;
+		m_vLast = GetOwner().GetOrigin();
+		m_fTime = 0;
+		m_fDirection = m_fFrom;
+		m_fDirection = GetWanted();
+		GetGame().GetCallqueue().CallLater(Guide, 0, true);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -122,6 +236,9 @@ class Andx_CoreFlagComponent : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	protected void TakeDown()
 	{
+		if (GetGame() && GetGame().GetCallqueue())
+			GetGame().GetCallqueue().Remove(Guide);
+
 		SCR_EntityHelper.DeleteEntityAndChildren(m_Cloth);
 		SCR_EntityHelper.DeleteEntityAndChildren(m_Pole);
 		m_Cloth = null;
