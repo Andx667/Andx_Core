@@ -338,11 +338,20 @@ class Andx_CoreTrailerComponent : ScriptComponent
 		Physics physics = owner.GetPhysics();
 		Physics truckPhysics = truck.GetPhysics();
 		vector turn = physics.GetAngularVelocity();
-		float missing = Math.Min(excess * 3, 0.6) - vector.Dot(turn - truckPhysics.GetAngularVelocity(), axis);
-		if (missing <= 0)
+		vector relative = turn - truckPhysics.GetAngularVelocity();
+
+		// from here on the truck pushes the trailer sideways over its tyres: without help a high one would tip over
+		vector along = owner.GetWorldTransformAxis(2);
+		float lean = Math.Asin(Math.Clamp(vector.Dot(owner.GetWorldTransformAxis(0), up), -1, 1));
+		float upright = -lean * 2 - vector.Dot(relative, along);
+		if (upright * lean >= 0)
+			upright = 0;
+
+		float missing = Math.Max(Math.Min(excess * 3, 0.6) - vector.Dot(relative, axis), 0);
+		if (missing == 0 && upright == 0)
 			return;
 
-		turn += axis * missing;
+		turn += axis * missing + along * upright;
 		vector eye = GetEyePosition();
 		physics.SetAngularVelocity(turn);
 		physics.SetVelocity(truckPhysics.GetVelocityAt(eye) + SCR_Math3D.Cross(turn, owner.CoordToParent(physics.GetCenterOfMass()) - eye));
