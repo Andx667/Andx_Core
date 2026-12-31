@@ -24,6 +24,12 @@ class Andx_CoreTrailerComponent : ScriptComponent
 	[Attribute(defvalue: "", uiwidget: UIWidgets.EditBox, desc: "Animation signal of the support wheel: 1 while the trailer stands alone. Empty: none")]
 	protected string m_sSupportSignal;
 
+	[Attribute(defvalue: "", uiwidget: UIWidgets.EditBox, desc: "Animation signal of the crank that winds the support wheel out: follows the one above when the trailer is left, goes before it when it is coupled. Empty: none")]
+	protected string m_sCrankSignal;
+
+	[Attribute(defvalue: "1.5", desc: "Seconds between the two signals, as long as each of the two movements")]
+	protected float m_fCrankTime;
+
 	[RplProp(onRplName: "OnCoupledChanged")]
 	protected RplId m_TruckId = RplId.Invalid();
 
@@ -38,6 +44,7 @@ class Andx_CoreTrailerComponent : ScriptComponent
 
 	protected PhysicsJoint m_Joint;
 	protected IEntity m_JointTruck;
+	protected bool m_bJoined; // the eye has reached the coupling
 	protected float m_fTimer;
 	protected float m_fPull;
 	protected VehicleWheeledSimulation m_Simulation;
@@ -45,6 +52,7 @@ class Andx_CoreTrailerComponent : ScriptComponent
 	protected SignalsManagerComponent m_Signals;
 	protected BaseLightManagerComponent m_Lights;
 	protected int m_iSupportSignal = -1;
+	protected int m_iCrankSignal = -1;
 
 	//------------------------------------------------------------------------------------------------
 	//! Trailer behind this truck, if it has one
@@ -130,21 +138,57 @@ class Andx_CoreTrailerComponent : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	protected void OnCoupledChanged()
 	{
-		if (m_Signals && m_iSupportSignal >= 0)
-			m_Signals.SetSignalValue(m_iSupportSignal, !IsCoupled());
-
+		MoveSupport();
 		if (!IsCoupled())
 			Release();
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Each computer moves the support wheel by itself. With a crank in two steps: down and wound out, or wound in and up
+	protected void MoveSupport()
+	{
+		if (!m_Signals || m_iSupportSignal < 0)
+			return;
+
+		if (m_iCrankSignal < 0)
+		{
+			m_Signals.SetSignalValue(m_iSupportSignal, !IsCoupled());
+			return;
+		}
+
+		if (IsCoupled())
+			m_Signals.SetSignalValue(m_iCrankSignal, 0);
+		else
+			m_Signals.SetSignalValue(m_iSupportSignal, 1);
+
+		GetGame().GetCallqueue().Remove(FinishSupport);
+		GetGame().GetCallqueue().CallLater(FinishSupport, m_fCrankTime * 1000);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void FinishSupport()
+	{
+		if (IsCoupled())
+			m_Signals.SetSignalValue(m_iSupportSignal, 0);
+		else
+			m_Signals.SetSignalValue(m_iCrankSignal, 1);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	protected void Release()
+	{
+		DropJoint();
+		m_bJoined = false;
+		m_JointTruck = null;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void DropJoint()
 	{
 		if (m_Joint)
 			m_Joint.Destroy();
 
 		m_Joint = null;
-		m_JointTruck = null;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -153,7 +197,7 @@ class Andx_CoreTrailerComponent : ScriptComponent
 		super.OnPostInit(owner);
 
 		if (GetGame().InPlayMode())
-			SetEventMask(owner, EntityEvent.INIT | EntityEvent.FIXEDFRAME);
+			SetEventMask(owner, EntityEvent.INIT | EntityEvent.FIXEDFRAME | EntityEvent.SIMULATE | EntityEvent.POSTSIMULATE);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -169,6 +213,9 @@ class Andx_CoreTrailerComponent : ScriptComponent
 		m_Signals = SignalsManagerComponent.Cast(owner.FindComponent(SignalsManagerComponent));
 		if (m_Signals && !m_sSupportSignal.IsEmpty())
 			m_iSupportSignal = m_Signals.AddOrFindSignal(m_sSupportSignal);
+
+		if (m_Signals && !m_sCrankSignal.IsEmpty())
+			m_iCrankSignal = m_Signals.AddOrFindSignal(m_sCrankSignal);
 
 		LockDriver(owner);
 		OnCoupledChanged();
@@ -233,7 +280,7 @@ class Andx_CoreTrailerComponent : ScriptComponent
 			return;
 		}
 
-		if (!m_Joint || m_JointTruck != truck)
+		if (!m_bJoined || m_JointTruck != truck)
 		{
 			Join(owner, truck, timeSlice);
 			return;
@@ -248,6 +295,27 @@ class Andx_CoreTrailerComponent : ScriptComponent
 			physics.SetActive(ActiveState.ACTIVE);
 
 		LimitAngle(owner, truck);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Before every step of the physics, of which there can be several in a frame or none.
+	//! A client has the joint only during the step: messages from the server may turn the truck into a body the client no longer moves,
+	//! and the game crashes in the next step if a joint still holds it. It tells nobody before.
+	//! The server always moves both and keeps its joint, so that parked trailers can sleep.
+	override void EOnSimulate(IEntity owner, float timeSlice)
+	{
+		if (!m_bJoined || m_Joint)
+			return;
+
+		if (m_JointTruck && IsSimulatedHere(owner) && IsSimulatedHere(m_JointTruck) && !m_JointTruck.GetPhysics().IsKinematic() && !owner.GetPhysics().IsKinematic())
+			m_Joint = CreateJoint(owner, m_JointTruck);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	override void EOnPostSimulate(IEntity owner, float timeSlice)
+	{
+		if (!Replication.IsServer())
+			DropJoint();
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -383,16 +451,17 @@ class Andx_CoreTrailerComponent : ScriptComponent
 			return;
 		}
 
-		m_Joint = CreateJoint(owner, truck, hitch.GetPosition());
+		m_bJoined = true;
 		physics.SetActive(ActiveState.ACTIVE);
 		truckPhysics.SetActive(ActiveState.ACTIVE);
 	}
 
 	//------------------------------------------------------------------------------------------------
 	//! The joints count from the centres of mass
-	protected PhysicsJoint CreateJoint(IEntity owner, IEntity truck, vector coupling)
+	protected PhysicsJoint CreateJoint(IEntity owner, IEntity truck)
 	{
-		vector onTruck = coupling - truck.GetPhysics().GetCenterOfMass();
+		Andx_CoreHitchComponent hitch = Andx_CoreHitchComponent.Cast(truck.FindComponent(Andx_CoreHitchComponent));
+		vector onTruck = hitch.GetPosition() - truck.GetPhysics().GetCenterOfMass();
 		vector onTrailer = m_vEye - owner.GetPhysics().GetCenterOfMass();
 		if (m_eType != Andx_CoreHitchType.FIFTH_WHEEL)
 			return PhysicsJoint.CreateBallSocket(truck, owner, onTruck, onTrailer, true);
@@ -423,6 +492,9 @@ class Andx_CoreTrailerComponent : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	override void OnDelete(IEntity owner)
 	{
+		if (GetGame() && GetGame().GetCallqueue())
+			GetGame().GetCallqueue().Remove(FinishSupport);
+
 		Release();
 		s_aAll.RemoveItem(this);
 		super.OnDelete(owner);

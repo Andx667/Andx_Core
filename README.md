@@ -17,7 +17,7 @@ Depends on the base game only, not on the Bundeswehr Mod, so that any vehicle mo
 | `Andx_CoreSignalsComponent` | Positions of moving parts: the server decides, every player sees the same, also after joining later |
 | `Andx_CoreDoorComponent` | Passes the state of the crew doors on to their animations |
 | `Andx_CoreHitchComponent` | Coupling of a truck: place, types of trailer that fit, heaviest trailer |
-| `Andx_CoreTrailerComponent` | Trailer: couples to any truck with a coupling that fits, follows its brakes and lamps |
+| `Andx_CoreTrailerComponent` | Trailer: couples to any truck with a coupling that fits, follows its brakes and lamps. Its support wheel comes down when it is left alone and goes up when it is coupled, with a crank if it has one |
 | `Andx_CoreFlagComponent` | Convoy flag: none, blue or green. Saved |
 | `Andx_CoreWindowCoversComponent` | Covers on windows and headlamps of a parked vehicle, keeps the headlamps off. Saved, and in the Game Master's properties of a vehicle |
 | `Andx_CoreMarkingsComponent` | Number plate, tape over it and tactical sign, each character a material of its own. Base class: the mod adds its symbols and materials. The tape is saved, and in the Game Master's properties of a vehicle |
