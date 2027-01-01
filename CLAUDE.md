@@ -22,6 +22,19 @@ GitHub first, then the same commit on the Workshop under the same number. Only w
 
 Before vehicle mods that need something new from it.
 
+## Trailer: options if the joint is not good enough
+Today: a joint, the trailer belongs to whoever owns the truck, server and driver both simulate both. **Keep it unless a test shows a problem.** Nothing below is built or tested here; it comes from two posts in `#enfusion_physics` on Discord (27 October and 16 November 2026). The first recommends what we do, the second got a tow truck working on a dedicated server without joint and without handing the trailer over.
+
+**Test first:** dedicated server, driver with about 50, 100 and 150 ms ping, logged every frame. Look at the truck (is the driver set back?) and at the gap of the coupling separately. So far there was only a local server with one client.
+
+1. **Only the coupling jumps: raise the movement tolerance** of the network movement components of truck and trailer, so that the server corrects less often. Smallest change, prefabs only. Which attribute it is has to be looked up.
+2. **Still jumps: draw the trailer on the coupling**, only on the driver's machine and only the picture, not the body. Hides the jumps (up to 19 cm, see Lessons) and leaves the physics alone. How to move only the picture is open.
+3. **The truck itself is set back: only the server moves the trailer.** No joint, no `FollowOwner()`, and no force on the truck: according to the post that is what sets the driver back, more with higher ping.
+   - Forces on the trailer only: spring and damper pull the eye to the coupling, a second control holds the height of the drawbar, the angle to the truck stays limited (`LimitAngle()`).
+   - Collisions between truck and trailer have to be switched off separately, today the joint does that.
+   - Needs option 2 as well, or the trailer trails behind by speed times ping: 1 m at 36 km/h and 100 ms.
+   - Gain: no joint on the client, so the crash when the truck changes hands has no cause any more. Price: the truck no longer feels the trailer (pulling, braking, pushing), the fifth wheel needs its limits for nodding and leaning rebuilt, and everything measured with the joint has to be tested again.
+
 ## Lessons
 - Port of the Workbench tool: 5796 (Fennek 5775, KAT1 5790, LKW 5794, Trailers 5798).
 - `tool cat scripts/Game/...` reads a script of the game into `cat.txt` in the profile folder.
