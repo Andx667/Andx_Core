@@ -1,0 +1,1 @@
+Shared base of Andx' vehicle mods: couplings, trailers, winches, mirrors and more. Adds no vehicles by itself. Vehicle mods that need it download it with them.
