@@ -257,8 +257,12 @@ class Andx_CoreTrailerComponent : ScriptComponent
 		if (due)
 			m_fTimer = INTERVAL;
 
-		if (due && Replication.IsServer())
-			Watch(owner);
+		if (Replication.IsServer() && IsCoupled())
+		{
+			FollowOwner(owner);
+			if (due)
+				Watch(owner);
+		}
 
 		if (!m_Simulation || !m_Simulation.IsValid() || !IsSimulatedHere(owner))
 		{
@@ -276,7 +280,12 @@ class Andx_CoreTrailerComponent : ScriptComponent
 		if (!truck || !IsSimulatedHere(truck))
 		{
 			Release();
-			Brake(1, true);
+			// while both change hands the truck can be gone a few frames before the trailer: it rolls on, or it would stay behind and leap
+			if (truck)
+				Brake(0, false);
+			else
+				Brake(1, true);
+
 			return;
 		}
 
@@ -367,7 +376,25 @@ class Andx_CoreTrailerComponent : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! Server: end the connection when the truck is gone, keep trailer and truck on the same machine, copy the lights
+	//! Server: keep trailer and truck on the same machine. In every step, so that both change hands together
+	protected void FollowOwner(IEntity owner)
+	{
+		IEntity truck = GetTruck();
+		if (!truck)
+			return;
+
+		RplComponent mine = RplComponent.Cast(owner.FindComponent(RplComponent));
+		RplComponent its = RplComponent.Cast(truck.FindComponent(RplComponent));
+		if (!mine || !its)
+			return;
+
+		RplIdentity wanted = Replication.FindOwner(its.Id());
+		if (Replication.FindOwner(mine.Id()) != wanted)
+			mine.Give(wanted);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: end the connection when the truck is gone, copy the lights
 	protected void Watch(IEntity owner)
 	{
 		if (!IsCoupled())
@@ -379,15 +406,6 @@ class Andx_CoreTrailerComponent : ScriptComponent
 			Uncouple();
 			SetLights(null);
 			return;
-		}
-
-		RplComponent mine = RplComponent.Cast(owner.FindComponent(RplComponent));
-		RplComponent its = RplComponent.Cast(truck.FindComponent(RplComponent));
-		if (mine && its)
-		{
-			RplIdentity wanted = Replication.FindOwner(its.Id());
-			if (Replication.FindOwner(mine.Id()) != wanted)
-				mine.Give(wanted);
 		}
 
 		SetLights(BaseLightManagerComponent.Cast(truck.FindComponent(BaseLightManagerComponent)));
