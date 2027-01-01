@@ -4,6 +4,8 @@ Shared base of Andx' vehicle mods for Arma Reforger: the scripts that more than 
 
 Depends on the base game only, not on the Bundeswehr Mod, so that any vehicle mod can use it.
 
+**Players** do not need to do anything: the game downloads Andx Core together with a mod that uses it.
+
 ## Contents
 
 | Part | What it does |

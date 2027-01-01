@@ -1,0 +1,30 @@
+Shared base of Andx' vehicle mods for Arma Reforger. It holds the scripts that more than one of them needs.
+
+This mod adds no vehicles and nothing you can place. You need it only because another mod uses it, and the game downloads it together with that mod.
+
+This mod was made with major contributions from AI. See "Made with AI" below.
+
+WHAT IT DOES FOR THE VEHICLES
+- Couplings and trailers: a trailer fits every truck with the right coupling, whichever mod they come from. Brakes, lamps and support wheel follow the truck
+- Winch with a cable, at the front, the rear or both
+- Live pictures in the mirrors
+- Convoy flags, covers for windows and headlamps, tape over number plates
+- Number plates, tactical signs, warning lamps on the dashboard, blackout lights
+- Moving parts, belt and reload of an MG3 on a post
+- Parts that move are decided by the server: every player sees the same, also after joining later
+
+MODS THAT USE IT
+- Andx' KAT1, Andx' LKW 2t mil and Andx' Fennek from version 2.0.0
+- Andx Trailers and Andx KAT1 Extras
+
+FOR MODDERS
+Any vehicle mod can use it. It needs only the base game, not the Bundeswehr Mod. Add FF96AC6B3F21D326 to the dependencies of your project. What each part does stands at https://github.com/Andx667/Andx_Core
+
+KNOWN LIMITS
+- Tested on a local server with one player, not yet with several players
+- While driving, a trailer's drawbar can shift by up to 20 cm at the coupling for half a second on the driver's screen
+
+MADE WITH AI
+Most of this mod was made by an AI, Claude by Anthropic: the scripts and the texts. Andx directed the work and made the decisions.
+
+Fan project, not affiliated with or endorsed by Bohemia Interactive.

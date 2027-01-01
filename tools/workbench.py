@@ -137,37 +137,26 @@ def import_all(kinds=ORDER):
 
 
 def check(package=False):
-    """Git holds no built models and textures, and Workbench publishes without them and reports success. Returns False if something is missing, empty or older than its source."""
-    size, count, faults = 0, 0, []
-    for m in sorted(f for f in ROOT.rglob("*.meta") if f.with_suffix("").suffix in (".xob", ".edds")):
-        built, source = m.with_suffix(""), re.search(r'SourceFile "([^"]+)"', m.read_text(encoding="utf-8"))
-        source = m.parent / source.group(1) if source else None
-        count += 1
-        if not built.exists() or not built.stat().st_size:
-            faults.append(f"not built: {built.relative_to(ROOT).as_posix()}")
-            continue
-        size += built.stat().st_size
-        if source and source.exists() and source.stat().st_mtime > built.stat().st_mtime:
-            faults.append(f"older than its source: {built.relative_to(ROOT).as_posix()}")
-    print(f"{count - sum(f.startswith('not') for f in faults)} of {count} models and textures built, {size / 1e6:.0f} MB")
-    if not count:
-        faults.append("no models or textures found")
-    todo = "Run: python tools/workbench.py start, then import"
+    """The Core has no models or textures, only scripts and settings: nothing has to be built. Returns False if something is missing, empty or newer than the package."""
+    files = [f for k in ("*.c", "*.conf", "addon.gproj") for f in ROOT.rglob(k)]
+    faults = [f"empty: {f.relative_to(ROOT).as_posix()}" for f in files if not f.stat().st_size]
+    faults += [f"no .meta: {f.relative_to(ROOT).as_posix()}" for f in files if f.suffix == ".conf" and not f.with_name(f.name + ".meta").exists()]
+    scripts = sum(f.suffix == ".c" for f in files)
+    print(f"{scripts} scripts, {sum(f.suffix == '.conf' for f in files)} settings, {sum(f.stat().st_size for f in files) / 1e3:.0f} kB")
+    if not scripts:
+        faults.append("no scripts found")
     if package and not faults:
-        todo = "Publish again, so that Workbench makes a new package"
         guid = re.search(r'GUID "([0-9A-F]{16})"', (ROOT / "addon.gproj").read_text(encoding="utf-8")).group(1)
         pak = Path(os.environ["LOCALAPPDATA"]) / "Temp" / "Arma Reforger Workbench" / "Publishing" / guid / "data.pak"
         if not pak.exists():
             faults.append("no package yet: Workbench makes it when publishing")
         else:
             made = pak.stat()
-            print(f"package {made.st_size / 1e6:.0f} MB, made {time.strftime('%Y-%m-%d %H:%M', time.localtime(made.st_mtime))}")
-            if made.st_size < size / 2:
-                faults.append("the package is far smaller than the models and textures")
-            if any(f.stat().st_mtime > made.st_mtime for k in ("*.xob", "*.edds") for f in ROOT.rglob(k)):
-                faults.append("the package is older than the models and textures")
-    print("\n".join(faults[:10] + [f"... and {len(faults) - 10} more"] * (len(faults) > 10)))
-    print(f"DO NOT PUBLISH. {todo}" if faults and not (package and todo.startswith("Publish")) else f"WRONG PACKAGE. {todo}" if faults else "package complete" if package else "ready to publish")
+            print(f"package {made.st_size / 1e3:.0f} kB, made {time.strftime('%Y-%m-%d %H:%M', time.localtime(made.st_mtime))}")
+            if any(f.stat().st_mtime > made.st_mtime for f in files):
+                faults.append("the package is older than the scripts")
+    print("\n".join(faults))
+    print("DO NOT PUBLISH" if faults else "package complete" if package else "ready to publish")
     return not faults
 
 

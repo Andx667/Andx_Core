@@ -14,6 +14,14 @@ Shared scripts of Andx' vehicle mods (KAT1, LKW 2t mil, Fennek, Andx Trailers).
 5. The versions with the Core become 2.0 for all three mods: new names and saves that no longer load are allowed until then, not afterwards. A component whose state is saved brings its serializer along, in the same file.
 6. A vehicle mod that uses the Core can only be published after the Core is on the Workshop.
 
+## Release
+GitHub first, then the same commit on the Workshop under the same number. Only when asked.
+1. Changes at the top of `workshop/changelog.txt`, merge into `main`. `validate` the scripts for every platform (`validate PC`, `XBOX`, `PS4`, `PS5`), server test with the vehicle mods and `-Car swap`.
+2. GitHub release: tag `v1.2.3`, title `1.2.3`, text from the changelog.
+3. Check out the tag, `start`, `check`, publish with the texts from `workshop/`, then `check package`. There is nothing to import: a package of some hundred kB or less is right here.
+
+Before vehicle mods that need something new from it.
+
 ## Lessons
 - Port of the Workbench tool: 5796 (Fennek 5775, KAT1 5790, LKW 5794, Trailers 5798).
 - `tool cat scripts/Game/...` reads a script of the game into `cat.txt` in the profile folder.

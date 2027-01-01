@@ -1,0 +1,7 @@
+1.0.0
+- First release: the scripts that Andx' KAT1, LKW 2t mil, Fennek, Trailers and KAT1 Extras share, for their versions with Andx Core
+- Couplings and trailers: any trailer fits any truck with the right coupling, whichever mod they come from. Brakes, lamps and support wheel follow the truck
+- Winch with a cable at the front or rear
+- Live mirrors, convoy flag, covers for windows and headlamps, warning lamps, blackout lights, number plates and tactical signs
+- Moving parts, belt and reload of an MG3 on a post
+- Flags, covers and tape over number plates are kept in saved games
