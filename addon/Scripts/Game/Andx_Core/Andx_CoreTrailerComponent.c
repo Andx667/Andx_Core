@@ -270,11 +270,7 @@ class Andx_CoreTrailerComponent : ScriptComponent
 			return;
 		}
 
-		for (int wheel = m_iSupportWheel, count = m_Simulation.WheelCount(); wheel < count; wheel++)
-		{
-			m_Simulation.WheelTyreSetLateralFrictionState(wheel, 0.01);
-			m_Simulation.WheelTyreSetLongitudinalFrictionState(wheel, 0.01);
-		}
+		SlideSupport();
 
 		IEntity truck = GetTruck();
 		if (!truck || !IsSimulatedHere(truck))
@@ -307,6 +303,17 @@ class Andx_CoreTrailerComponent : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! In every step: the small wheels of the support wheel have no grip
+	protected void SlideSupport()
+	{
+		for (int wheel = m_iSupportWheel, count = m_Simulation.WheelCount(); wheel < count; wheel++)
+		{
+			m_Simulation.WheelTyreSetLateralFrictionState(wheel, 0.01);
+			m_Simulation.WheelTyreSetLongitudinalFrictionState(wheel, 0.01);
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! Before every step of the physics, of which there can be several in a frame or none.
 	//! A client has the joint only during the step: messages from the server may turn the truck into a body the client no longer moves,
 	//! and the game crashes in the next step if a joint still holds it. It tells nobody before.
@@ -323,8 +330,15 @@ class Andx_CoreTrailerComponent : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	override void EOnPostSimulate(IEntity owner, float timeSlice)
 	{
-		if (!Replication.IsServer())
+		if (!KeepsJoint())
 			DropJoint();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return true if the joint may stay until the next step of the physics. Never on a client, see EOnSimulate
+	protected bool KeepsJoint()
+	{
+		return Replication.IsServer();
 	}
 
 	//------------------------------------------------------------------------------------------------

@@ -74,6 +74,8 @@ class Andx_CoreTool : NetApiHandler
 			return Variant(arg);
 		if (cmd == "joint")
 			return Joint(arg);
+		if (cmd == "turntable")
+			return Turntable(arg);
 		if (cmd == "where")
 			return Where(arg);
 		if (cmd == "lamps")
@@ -426,6 +428,104 @@ class Andx_CoreTool : NetApiHandler
 		if (words.Count() > 3)
 			trailer.GetPhysics().SetAngularVelocity(trailer.GetWorldTransformAxis(2) * words[3].ToFloat());
 		return string.Format("%1 %2 %3 %4 %5 %6 %7", m_Trailer.GetGap(), Math.Atan2(ahead[0], ahead[2]) * Math.RAD2DEG, Math.Asin(Math.Clamp(ahead[1], -1, 1)) * Math.RAD2DEG, Math.Asin(Math.Clamp(side[1], -1, 1)) * Math.RAD2DEG, truck.GetPhysics().GetVelocity().Length() * 3.6, truck.GetOrigin()[0], truck.GetOrigin()[2]);
+	}
+
+	protected static Andx_CoreTurntableTrailerComponent s_Turntable;
+	protected static bool s_bWatching;
+	protected static float s_fLag, s_fGap, s_fTurn, s_fSpeed;
+	protected static int s_iSteps;
+
+	//------------------------------------------------------------------------------------------------
+	//! "x z radius [couple|uncouple|lock|unlock|watch]": trailer with a turntable there. watch: follows it in every frame.
+	//! Without arguments: the largest values since then, and the values now
+	protected string Turntable(string arg)
+	{
+		array<string> words = {};
+		arg.Split(" ", words, true);
+		if (words.Count() >= 3)
+		{
+			s_Turntable = null;
+			GetGame().GetWorld().QueryEntitiesBySphere(Vector(words[0].ToFloat(), GetGame().GetWorld().GetSurfaceY(words[0].ToFloat(), words[1].ToFloat()), words[1].ToFloat()), words[2].ToFloat(), OnTurntable);
+		}
+		if (!s_Turntable)
+			return "no trailer with a turntable";
+
+		string done;
+		if (words.Count() > 3)
+		{
+			done = words[3] + " ";
+			if (words[3] == "couple")
+			{
+				Andx_CoreHitchComponent hitch = s_Turntable.FindHitch();
+				if (!hitch)
+					return "no coupling in reach";
+				string obstacle = s_Turntable.GetObstacle(hitch);
+				if (!obstacle.IsEmpty())
+					return obstacle;
+				s_Turntable.Couple(hitch.GetOwner());
+			}
+			else if (words[3] == "uncouple")
+			{
+				s_Turntable.Uncouple();
+			}
+			else if (words[3] == "lock" || words[3] == "unlock")
+			{
+				string reason = s_Turntable.GetLockObstacle();
+				if (!reason.IsEmpty())
+					return reason;
+				s_Turntable.SetLocked(words[3] == "lock");
+			}
+			else if (words[3] == "watch")
+			{
+				s_fLag = 0;
+				s_fGap = 0;
+				s_fTurn = 0;
+				s_fSpeed = 0;
+				s_iSteps = 0;
+				if (!s_bWatching)
+					GetGame().GetCallqueue().CallLater(WatchTurntable, 0, true);
+				s_bWatching = true;
+			}
+		}
+
+		float speed = s_Turntable.GetOwner().GetPhysics().GetVelocity().Length() * 3.6;
+		string now = string.Format("now: drawbar %1 wheels %2 tilt %3 gap %4 m, %5 km/h, coupled %6 locked %7", s_Turntable.GetTurn(), WheelTurn(), s_Turntable.GetTilt(), s_Turntable.GetGap(), speed, s_Turntable.IsCoupled(), s_Turntable.IsLocked());
+		string most = string.Format("largest in %1 frames: wheels behind drawbar %2, gap %3 m, drawbar %4, %5 km/h", s_iSteps, s_fLag, s_fGap, s_fTurn, s_fSpeed);
+		return done + now + "\n" + most;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Angle of the front wheels as the simulation has it
+	protected static float WheelTurn()
+	{
+		SignalsManagerComponent signals = SignalsManagerComponent.Cast(s_Turntable.GetOwner().FindComponent(SignalsManagerComponent));
+		int index = -1;
+		if (signals)
+			index = signals.FindSignal("steering0");
+		if (index < 0)
+			return 999;
+		return signals.GetSignalValue(index);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected static void WatchTurntable()
+	{
+		if (!s_Turntable || !s_Turntable.GetOwner() || !s_Turntable.GetOwner().GetPhysics())
+			return;
+		s_iSteps++;
+		s_fLag = Math.Max(s_fLag, Math.AbsFloat(WheelTurn() - s_Turntable.GetTurn()));
+		s_fGap = Math.Max(s_fGap, s_Turntable.GetGap());
+		s_fTurn = Math.Max(s_fTurn, Math.AbsFloat(s_Turntable.GetTurn()));
+		s_fSpeed = Math.Max(s_fSpeed, s_Turntable.GetOwner().GetPhysics().GetVelocity().Length() * 3.6);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected bool OnTurntable(IEntity entity)
+	{
+		Andx_CoreTurntableTrailerComponent trailer = Andx_CoreTurntableTrailerComponent.Cast(entity.FindComponent(Andx_CoreTurntableTrailerComponent));
+		if (trailer)
+			s_Turntable = trailer;
+		return true;
 	}
 
 	//------------------------------------------------------------------------------------------------
